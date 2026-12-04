@@ -7,7 +7,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: "/AmyCur/AmyCur.github.io",
+  base: "https://github.com/AmyCur/AmyCur.github.io",
   plugins: [
     vue(),
     vueDevTools(),
