@@ -1,143 +1,21 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="utf-8" />
-  <title>WebGL Demo</title>
-
-
-  <!-- Audio -->
-  <div id="AudioHolder"></div>
-  <audio controls loop style="display: none;" id="LoopAudioHolder">
-    <audio src="/assets/creeper music.wav" id="Music"></audio>
-  </audio>
-
-  <!-- Graphics -->
-  <div class="Game">
-    <canvas id="gl-canvas" width="1280" height="960"></canvas>
-    <div id="UI">
-      <div>Health: <span id="Health"></span></div>
-      <div>Stamina: <span id="Stamina"></span></div>
-      <div id="dev">
-        <div id="player-pos"></div>
-        <div id="player-rot"></div>
-        <div id="player-health"></div>
-      </div>
-    </div>
-  </div>
-
-  <img src="assets/Crosshair.png" id="crosshair">
-
-  <div id="ObjectText">
-
-  </div>
-
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home</title>
 </head>
-
 <body>
-
-
-  <script src="vectors/Mat4.js"></script>
-  <script src="vectors/Vector2.js"></script>
-  <script src="vectors/Vector3.js"></script>
-
-  <script src="util/Global.js"></script>
-
-  <script src="game_objects/Objects.js"></script>
-
-  <script src="input/Attack.js"></script>
-
-  <script src="game_objects/Transform.js"></script>
-  <script src="game_objects/TransObject.js"></script>
-
-  <script src="game_objects/Player.js"></script>
-
-  <script src="rendering/shaders.js"></script>
-
-  <!-- End of custom order -->
-
-  <script src="audio/AudioManager.js"></script>
-  <script src="enemies/EnemyType.js"></script>
-  <script src="enemies/Enemy.js"></script>
-  <script src="enemies/EnemyManager.js"></script>
-  <script src="enemies/Fly.js"></script>
-
-  <script src="game_objects/Button.js"></script>
-  <script src="game_objects/camera.js"></script>
-  <script src="game_objects/Colliders.js"></script>
-  <script src="game_objects/GameObject.js"></script>
-  <script src="game_objects/GLBLoader.js"></script>
-  <script src="game_objects/MedKit.js"></script>
-  <script src="game_objects/Mesh.js"></script>
-  <script src="game_objects/OBJReader.js"></script>
-
-
-  <script src="input/input.js"></script>
-  <script src="input/Raycast.js"></script>
-
-  <script src="rendering/shapes/Shapes.js"></script>
-  <script src="rendering/shapes/Cube.js"></script>
-
-  <script src="rendering/Buffer.js"></script>
-  <script src="rendering/Light.js"></script>
-  <script src="rendering/MeshCreator.js"></script>
-  <script src="rendering/RenderingHack.js"></script>
-  <script src="rendering/RenderManager.js"></script>
-  <script src="rendering/Textures.js"></script>
-
-  <script src="UI/UIManager.js"></script>
-
-  <script src="util/ColorUtil.js"></script>
-  <script src="util/Debug.js"></script>
-  <script src="util/MathUtil.js"></script>
-  <script src="util/Random.js"></script>
-  <script src="util/StringUtil.js"></script>
-  <script src="util/Time.js"></script>
-  <script src="util/TypeUtil.js"></script>
-  <script src="util/VectorUtil.js"></script>
-
-
-
-  <script src="main.js"></script>
-
+    <h1>Home</h1>
+    <h2>Here are my pages: </h2>
+    <ul>
+      <li><a href="game.html">3D Game</a></li>
+    </ul>
 </body>
-
 </html>
+
 <style>
-  * {
-    cursor: crosshair;
+  *{
     font-family: sans-serif;
-    font-weight: bold;
-    font-family: sans;
-    margin: 2px;
-  }
-
-  #crosshair {
-    position: absolute;
-    left: 640px;
-    top: 480px;
-    width: 10px;
-  }
-
-
-  #ObjectText {
-    font-size: 2em;
-    width: 100%;
-  }
-
-  .Game {
-    position: relative;
-  }
-
-  #UI {
-    position: absolute;
-    left: 10px;
-    top: 10px;
-    color: white;
-    background-color: #00000044;
-    font-size: 2em;
-    padding: 1em;
-    border-radius: 01em;
   }
 </style>
