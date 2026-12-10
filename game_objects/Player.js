@@ -377,7 +377,7 @@ const player = new Player(
         transform: Transform
             .default()  
             .SetPositionf((0+25)*100, (1+25)*100, (0+25)*100)
-            .SetPositionf((8+25)*100, (-1+25)*100, (0+25)*100)
+            // .SetPositionf((8+25)*100, (-1+25)*100, (0+25)*100)
             .SetScalef(5,20,5),
         jumpForce: 8,
     }
