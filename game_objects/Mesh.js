@@ -47,6 +47,7 @@
         this.components = mesh.components;
         this.properties = mesh.properties;
         this.OnRaycast = mesh.OnRaycast;
+     
 
 
         // Gives the ability to parse whatever variable is required 
@@ -55,9 +56,6 @@
         for (const prop in mesh) {
             if (!this.hasOwnProperty(prop)) this[prop] = mesh[prop];
         }
-
-        
-
 
         if (mesh.properties.texture !== undefined) {
             this.texture = textures.loadTexture({
@@ -73,7 +71,12 @@
 
     }
 
+    ShouldRender(){
+        const pp = player.transform.position;
+        const pos = this.transform.position;
 
+        return VectorUtil.GetLength(VectorUtil.Subtract(pos, pp)) < Global.renderDistance
+    }
 
     IsEnemy() {
         if (this.components === undefined) return false;

@@ -9,9 +9,9 @@ function Main() {
 
     const programInfo = rendering.programInfo;
 
-    EnemyManager.SpawnEnemy({
-        spawnPos: new Vector3(200, 60, -600)
-    });
+    // EnemyManager.SpawnEnemy({
+    //     spawnPos: new Vector3(200, 60, -600)
+    // });
 
     MedKit.CreateNewMedKit();
 
@@ -27,8 +27,6 @@ function Main() {
     if ('showOpenFilePicker' in self) {
         console.log("I")// The `showOpenFilePicker()` method of the File System Access API is supported.
     }
-
-
 
 
     // Temporary

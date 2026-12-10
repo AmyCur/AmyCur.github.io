@@ -21,7 +21,7 @@ const vsSource = `#version 300 es
     void main() {
         vNormal = normalize(mat3(transpose(inverse(modelMatrix))) * aNormal);
         vTextureCoord = aTextureCoord;
-        vPosition = vec3(modelMatrix * vec4(aPosition, 1.));
+        vPosition = vec3(modelMatrix * aVertexPosition);
         gl_Position = uProjectionMatrix * uModelViewMatrix * modelMatrix  * aVertexPosition;
     }
 `;
@@ -86,15 +86,17 @@ const fsSource = `#version 300 es
     }
 
     lowp vec4 BaseColor(highp vec4 tc){
-        return mix(vec4(tc.r/2., 0. , tc.g +sin(uTime)/50., tc.a)+tc/3., tc, 0.);
+        return mix(
+        vec4(tc.r/2., 0. , tc.g +sin(uTime)/50., tc.a)+tc/3., 
+        tc, 
+        .6
+        );
     }
 
     void ApplyDamageColor(inout highp vec4 tc){
         lowp vec4 bc = BaseColor(tc);
         tc=mix(vec4(tc.r, 0., 0., tc.a), bc, uHealth);
     }
-
-   
 
     lowp float rand(){
         return fract(sin(dot(vec2(uTime, uTime/300.), vec2(12.9898, 78.233))) * 43758.5453);
@@ -149,7 +151,6 @@ const fsSource = `#version 300 es
         lowp vec3 grey = Greyscale(tc);
         if(uHealth<=0.3)
         tc=vec4(mix(vec3(grey), tc.rgb, csc(step(sin(uTime*(uHealth*100.)), cot(uRand)))), tc.a);
-        
     }
 
     void ApplyShaders(inout highp vec4 tc){

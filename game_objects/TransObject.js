@@ -17,6 +17,7 @@
             },
             properties: {
                 name: "Unnamed TransObject",
+                static: true,
             }
         })
 
@@ -31,6 +32,7 @@
         this.components = transObj.components;
         this.properties = transObj.properties;
         this.velocity = transObj.velocity;
+        this.properties.static = transObj.properties.static === undefined ? true : false;
     }
 
     GetCorners() {
@@ -49,13 +51,16 @@
     }
 
     IsColliding() {
+
+        if (this.properties.static) return false;
+
         const cv = this.velocity.current;
         const vel = this.velocity.current;
 
         const corners = this.GetCorners();
         const allColliders = objects.GetAllColliderObjects();
 
-        const increment = 0.005;
+        const increment = 0.01;
 
         for (let f = 0; f < 1; f += increment) {
 
@@ -70,6 +75,10 @@
             const tp = VectorUtil.Add(cornerPos, cv);
             
             for (const mesh of allColliders) {
+
+                if(!mesh.components.collider.active){
+                    continue;
+                }
 
                 // if(this===mesh) continue;
 

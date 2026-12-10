@@ -15,6 +15,7 @@ class Player extends TransObject {
             components: {},
             properties: {
                 name: "Player",
+                static: false,
             },
             velocity: {
                 current: Vector3.zero(),
@@ -22,6 +23,7 @@ class Player extends TransObject {
                 max: 30
             }
         })
+
 
         this.text = {
             position: document.getElementById("player-pos"),
@@ -72,6 +74,7 @@ class Player extends TransObject {
 
         objects.trans.core.push(this);
 
+        this.spawnPos = data.transform.position;
         
 
 
@@ -310,17 +313,19 @@ class Player extends TransObject {
     }
 
 
+
     
     Update() {
 
-        // camera.transform.rotation.x += (Global.Time.Trigonometry.SecDeltaTime(1))*MathUtil.Deg2Rad;
+        // this.GetCurrentTile();
+        // camera.transform.rotation.x += (Global.Time.Trigonometry.PositiveSecDeltaTime(1))*MathUtil.Deg2Rad;
         
         // this.health=(Global.Time.Trigonometry.PositiveCotDeltaTime(1)*100);
        
         if(input.GetKeyThisFrame("KeyG")) console.log(this.transform.position);
 
         if (this.transform.position.y < -300) {
-            this.transform.position = new Vector3(0, 20, 0);
+            this.transform.position = this.spawnPos;
             this.velocity.current = Vector3.zero();
         }
 
@@ -353,6 +358,11 @@ class Player extends TransObject {
             input.keysDownThisFrame[key] = false;
         }
 
+        if(this.transform.position.y < 2500){
+            ClearStack(0);
+            Global.renderDistance=1000;
+        }
+
     }
 
 
@@ -362,13 +372,13 @@ class Player extends TransObject {
 
 }
 
- const player = new Player(
+const player = new Player(
     {
-        transform: {
-            position: new Vector3(0, 70, -0),
-            rotation: new Vector3(0, 0, 0),
-            scale: new Vector3(5, 20, 5)
-        },
+        transform: Transform
+            .default()  
+            .SetPositionf((0+25)*100, (1+25)*100, (0+25)*100)
+            .SetPositionf((8+25)*100, (-1+25)*100, (0+25)*100)
+            .SetScalef(5,20,5),
         jumpForce: 8,
     }
 );

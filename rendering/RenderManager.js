@@ -16,7 +16,7 @@ function ReadyScene() {
 
 
 // Run once on start, gets all of the shader variables ready and compiles the shaders;
- function InitRendering() {
+function InitRendering() {
     const canvas = document.getElementById("gl-canvas");
 
     const gl = canvas.getContext("webgl2");
@@ -131,7 +131,7 @@ function ResetBuffers() {
 }
 
 // This is called every frame and will render all of the buffers, as well as set all of the per frame variables (i.e. projectionMatrix, modelViewMatrix, uCameraPosition);
- function Render(programInfo) {
+function Render(programInfo) {
 
     const gl = Global.gl;
 
@@ -243,7 +243,15 @@ function ResetBuffers() {
     const allObjs = objects.mesh.GetAll();
 
     for (let obj of allObjs) {
-        RenderBuffer(obj, programInfo);
+
+
+        if (obj.ShouldRender()){
+            obj.components.collider.active=true;
+            RenderBuffer(obj, programInfo);
+        }
+        else{
+            obj.components.collider.active=false;
+        }
     }
 }
 
@@ -298,7 +306,7 @@ function RenderBuffer(mesh, programInfo, vertexCount = 36) {
 
 // Tell WebGL how to pull out the positions from the position
 // buffer into the vertexPosition attribute.
- function SetPositionInBuffer(buffers, programInfo) {
+function SetPositionInBuffer(buffers, programInfo) {
 
     const size = 3;
     const type = Global.gl.FLOAT;
@@ -318,7 +326,7 @@ function RenderBuffer(mesh, programInfo, vertexCount = 36) {
 }
 
 
- function SetTexCoordInBuffer(buffers, programInfo) {
+function SetTexCoordInBuffer(buffers, programInfo) {
 
     const size = 2;
     const type = Global.gl.FLOAT;
@@ -337,7 +345,7 @@ function RenderBuffer(mesh, programInfo, vertexCount = 36) {
     Global.gl.enableVertexAttribArray(programInfo.inLocations.textureCoord);
 }
 
- function SetNormalsInBuffer(buffers, programInfo) {
+function SetNormalsInBuffer(buffers, programInfo) {
     const gl = Global.gl;
 
     Global.gl.bindBuffer(Global.gl.ARRAY_BUFFER, buffers.normal);

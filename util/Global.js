@@ -4,6 +4,8 @@
   static gl
   static canvas
   static programInfo
+  // This should be 400
+  static renderDistance = 400; 
 
   static mag = (v) => MathUtil.magnitude(v);
 

@@ -57,7 +57,7 @@
 
     ShootRay(data) {
         if (objects.GetAllRaycastableObjects().length === 0) {
-            console.warn("Nothing to raycast");
+            // console.warn("Nothing to raycast");
         }
         else {
             const increments = data.increments === undefined ? 150 : data.increments;

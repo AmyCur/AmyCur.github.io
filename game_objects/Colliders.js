@@ -1,29 +1,30 @@
 
 "use strict";
 
- class BoxCollider {
+class BoxCollider {
 
     static default = () => new BoxCollider(Vector3.zero(), Vector3.one());
 
-    constructor(offset=Vector3.zero(), scale=Vector3.one(), trigger=false) {
+    constructor(offset = Vector3.zero(), scale = Vector3.one(), trigger = false, active = true) {
         this.offset = offset;
         this.scale = scale;
-        this.trigger=trigger;
+        this.trigger = trigger;
+        this.active = true;
     }
 
-    SetTrigger(value){
+    SetTrigger(value) {
         return new BoxCollider(this.offset, this.scale, value);
     }
 }
 
- class SphereCollider {
+class SphereCollider {
     constructor(offset, radius) {
         this.offset = offset;
         this.radius = radius;
     }
 }
 
- const ColliderUtils = {
+const ColliderUtils = {
     GetColliderBounds(object, collider) {
         const objPos = object.transform.position;
         const colOffset = collider.offset;
@@ -48,13 +49,13 @@
         }
     },
 
-    GetCollisionViaRaycasting(transObject){
+    GetCollisionViaRaycasting(transObject) {
         const p = transObject.transform.position;
-        
+
         const ao = objects.GetAllColliderObjects();
 
-        for(let obj of ao){
-            
+        for (let obj of ao) {
+
         }
 
 
@@ -69,7 +70,7 @@
             const co = objs[i];
             if (co.transform.position !== position) {
                 const cc = co.components.collider;
-                if(cc==null || cc==undefined) continue;
+                if (cc == null || cc == undefined) continue;
 
                 const colliderPosition = VectorUtil.Add(co.transform.position, cc.offset);
                 const colliderScale = VectorUtil.MultiplyVector(co.transform.scale, cc.scale);
@@ -83,17 +84,17 @@
             }
         }
 
-        if(collisions.length>0) return { position: position, objects: collisions };
+        if (collisions.length > 0) return { position: position, objects: collisions };
 
         return { position: VectorUtil.Add(position, addition), objects: [null] };
     },
 
     MoveWithRespect(position, addition) {
         const collisions = this.IsColliding(position, addition);
-        
-        for(const col of collisions.objects){
-            
-            if(col && !col.components.collider.trigger) return collisions.position;
+
+        for (const col of collisions.objects) {
+
+            if (col && !col.components.collider.trigger) return collisions.position;
         }
 
         // if(collisions.x.value) console.log(collisions.x.object);
