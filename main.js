@@ -9,13 +9,12 @@ function Main() {
 
     const programInfo = rendering.programInfo;
 
-    // EnemyManager.SpawnEnemy({
-    //     spawnPos: new Vector3(200, 60, -600)
-    // });
-
-    MedKit.CreateNewMedKit();
+    
+    // MedKit.CreateNewMedKit();
 
     const enemySpawnInterval = 5;
+
+    
 
     let then = 0;
     let tick = 0;
@@ -23,10 +22,6 @@ function Main() {
     input.AddListeners();
     camera.AddListeners();
     camera.LockMouse(Global.canvas);
-
-    if ('showOpenFilePicker' in self) {
-        console.log("I")// The `showOpenFilePicker()` method of the File System Access API is supported.
-    }
 
 
     // Temporary

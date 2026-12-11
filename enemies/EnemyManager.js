@@ -132,7 +132,7 @@
             components: {
                 collider: BoxCollider.default()
             },
-            transform: Transform.default().SetPosition(enemy.spawnPos).SetScalef(100,100,100),
+            transform: Transform.default().SetPosition(enemy.spawnPos).SetScalef(15,30,15),
             velocity: {
                 current: Vector3.zero()
             },

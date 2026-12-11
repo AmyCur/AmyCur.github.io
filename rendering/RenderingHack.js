@@ -1,5 +1,7 @@
 const worldSize = 50;
 
+let platformMoved = false;
+
 const tileSize = new Vector3(100, 100, 100)
 
 const world = {
@@ -59,7 +61,7 @@ function CreateTileAt(coords, texture, other) {
     })
 
     stack[region].push(tile);
-
+    return tile;
 
     // MeshCreator.CreateStandardMesh({
     //     texture: textures.paths[texture == undefined ? "tung" : texture],
@@ -187,9 +189,10 @@ function GenerateStaticMeshs() {
     CreateTileWithOffset(new Vector3(2, 1, -4), wall, { tileSize: 2.3 });
 
     const floor2 = "ConcreteFloor_02_64";
+
     region = 1;
 
-    CreateTileWithOffset(new Vector3(8, -2, 0), "Grid_001_9_Base_003", { tileSize: 3 });
+    // CreateTileWithOffset(new Vector3(8, -2, 0), "Grid_001_9_Base_003", { tileSize: 3 });
 
     // Generate tunnel
     CreateTileWithOffset(new Vector3(7, -1, 0), floor, { tileSize: 2.3 });
@@ -238,7 +241,62 @@ function GenerateStaticMeshs() {
             }
         }
     }
+    // EnemyManager.SpawnEnemy({
+    //         spawnPos: new Vector3(3700, 2500, 2500)
+    //     });
+    //      EnemyManager.SpawnEnemy({
+    //         spawnPos: new Vector3(3700, 2500, 2600)
+    //     });
+    //      EnemyManager.SpawnEnemy({
+    //         spawnPos: new Vector3(3700, 2500, 2700)
+    //     });
+    //      EnemyManager.SpawnEnemy({
+    //         spawnPos: new Vector3(3700, 2500, 2560)
+    //     });
+    //      EnemyManager.SpawnEnemy({
+    //         spawnPos: new Vector3(3700, 2500, 2511)
+    //     });
 
+    
+    const door = CreateTileWithOffset(new Vector3(9, -1, 0), floor2);
+
+    
+    const platform = CreateTileWithOffset(new Vector3(8, 0, 0), floor)
+    objects.RemoveItemFromArray(platform, objects.mesh.static);
+    objects.mesh.other.push(platform);
+    platform.properties.name="Plat";
+    // platform.properties.static=false;
+
+
+    const obj = new TransObject({
+        transform: Transform.default().SetPosition(DeterminePosition(new Vector3(8 + world.center, -1 + world.center, 0+world.center))).SetScale(tileSize),
+        properties: {
+            name: "Button",
+            static: true,
+            raycastable: true
+        },
+        components: {
+            collider: BoxCollider.default().SetTrigger(true),
+        },
+        velocity:{
+            current: Vector3.zero(),
+        },
+        OnRaycast: (mesh) => {
+            console.log(mesh);
+            if (!mesh.moving) {
+                const door = door;
+
+                Time.LerpOverTime(door.transform.position, new Vector3(door.transform.position.x, mesh.moved ? 55 : 155, door.transform.position.z), {
+                    set: (v) => door.transform.position = v,
+                    start: () => mesh.moving = true,
+                    end: () => mesh.moving = false,
+                }, 4000)
+                mesh.moved = !mesh.moved;
+            }
+        }
+    })
+
+    console.log(obj)
 
 
     return null;

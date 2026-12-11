@@ -1,9 +1,11 @@
 
 //#region Initialisation
 
+let fogFallOffRange = 150;
+
 
 function ReadyScene() {
-    Global.gl.clearColor(0.0, 0.0, 0.0, 1.0); // Clear to black, fully opaque
+    Global.gl.clearColor(0.0, 0.0, 0.2, 1.0); // Clear to black, fully opaque
     Global.gl.clearDepth(1.0); // Clear everything
     Global.gl.enable(Global.gl.DEPTH_TEST); // Enable depth testing
     Global.gl.depthFunc(Global.gl.LEQUAL); // Near things obscure far things
@@ -33,7 +35,7 @@ function InitRendering() {
     Global.canvas = canvas;
 
     // Set clear color to black, fully opaque
-    gl.clearColor(0.0, 0.0, 0.0, 1.0);
+    gl.clearColor(0.0, 0.0, 0.2, 1.0);
     // Clear the color buffer with specified clear color
     gl.clear(gl.COLOR_BUFFER_BIT);
 
@@ -65,6 +67,11 @@ function InitRendering() {
             uShininess: gl.getUniformLocation(shaderProgram, "uShininess"),
             uRand: gl.getUniformLocation(shaderProgram, "uRand"),
             normalMatrix: gl.getUniformLocation(shaderProgram, "normalMatrix"),
+            uPlayerPosition: gl.getUniformLocation(shaderProgram, "uPlayerPosition"),
+            uFogFallOffRange: gl.getUniformLocation(shaderProgram, "uFogFallOffRange"),
+            uConstant: gl.getUniformLocation(shaderProgram, "uConstant"),
+            uLinear: gl.getUniformLocation(shaderProgram, "uLinear"),
+            uQuadratic: gl.getUniformLocation(shaderProgram, "uQuadratic"),
         },
     };
 
@@ -148,7 +155,7 @@ function Render(programInfo) {
 
 
     const light = new Light({
-        transform: Transform.default().SetPositionf(1000, 10, 222),
+        transform: Transform.default().SetPosition(DeterminePosition(world.center,world.center,world.center)),
         color: [1, 1, 1]
     })
 
@@ -168,6 +175,16 @@ function Render(programInfo) {
     //? Note that the mode matrix (not the mode view matrix) is set on a per buffer basis
     //? hence it is set in the RenderBuffer() function
 
+
+    gl.uniform3fv(
+        programInfo.uniformLocations.uPlayerPosition,
+        player.transform.position.ToArray()
+    )
+
+    gl.uniform1f(
+        programInfo.uniformLocations.uFogFallOffRange,
+        fogFallOffRange+(Global.Time.Trigonometry.PositiveSinDeltaTime(0.7)*fogFallOffRange/4 )
+    )
 
     gl.uniform1f(
         programInfo.uniformLocations.uTime,

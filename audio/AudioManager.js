@@ -17,7 +17,7 @@
 
   PlayAudio(data) {
     if(!this.audioEnabled) return;
-
+ 
     if(data.loop===undefined) data.loop=false;
     
     const na = this.CreateNewAudioElement(data);

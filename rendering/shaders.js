@@ -27,6 +27,15 @@ const vsSource = `#version 300 es
 `;
 
 const fsSource = `#version 300 es
+
+    struct Light {
+        mediump vec3 position;
+        mediump vec3 colour;
+        mediump float constant;
+        mediump float linear;
+        mediump float quadratic;
+    };
+
     in highp vec2 vTextureCoord;
     in highp vec3 vNormal;
     in highp vec3 vPosition;
@@ -37,11 +46,18 @@ const fsSource = `#version 300 es
 
     uniform highp vec3 uLightPosition;
     uniform lowp vec3 uLightColor;
+    uniform lowp vec3 uPlayerPosition;
 
     uniform highp float uKd;
     uniform mediump vec3 uCameraPosition;
     uniform lowp float uKs;
     uniform lowp float uShininess;
+
+    const int numLights=10;
+
+    uniform Light[numLights] uLights;
+
+    uniform lowp float uFogFallOffRange;
     
     uniform lowp float uRand;
 
@@ -55,6 +71,10 @@ const fsSource = `#version 300 es
 
     const lowp float PIXEL_SIZE = 10.;
     const lowp float CELL_PIXEL_SIZE = 5. * PIXEL_SIZE;
+
+    uniform lowp float uConstant;
+    uniform lowp float uLinear;
+    uniform lowp float uQuadratic;
 
     lowp float cot(lowp float theta){
         return 1. / tan(theta);
@@ -73,16 +93,23 @@ const fsSource = `#version 300 es
         return fract(a.x/2. + a.y/3. * a.y/0.75);
     }
 
-
-
- 
     lowp float ScrollingBars(lowp vec2 a){
         a = floor(a)+cos(uTime);
         return fract(a.y/2. + a.y/2. * a.y/0.75);
     }
 
     void DarkenByDepth(inout highp vec4 tc){
-        tc=mix(tc, vec4(0,0,0,tc.a), uDepth);
+        lowp float depth = length(uCameraPosition-vPosition)/uFogFallOffRange;
+
+        // highp vec4 ctc = tc;
+
+        tc=mix(tc, vec4(0,0,.2,tc.a), clamp(depth, 0., 1.));
+        
+        // for(int i = 0; i < numLights; i++){
+        //     Light l = uLights[i];
+        //     lowp float lightDepth = length(uCameraPosition-vPosition+l.position)/100.;
+        //     tc=mix(tc, ctc, lightDepth);
+        // }
     }
 
     lowp vec4 BaseColor(highp vec4 tc){
@@ -120,7 +147,14 @@ const fsSource = `#version 300 es
         highp vec4 specular = vec4(uKs * spec * uLightColor, 0.);
         highp vec4 diffuse = vec4(3. * diff * uLightColor * tc.rgb, 0.);
 
-        tc = vec4(tc+specular+diffuse);
+        lowp float distance = length(uLightPosition - vPosition);
+        lowp float attenuation = 1. / (
+            uConstant +
+            uLinear * distance +
+            uQuadratic * distance * distance
+        );
+
+        tc = vec4(tc+attenuation*(specular+diffuse));
 
         // tc = vec4(diffuse+uKd, tc.a);
     }
@@ -183,7 +217,7 @@ const fsSource = `#version 300 es
     }
   `;
 
- function InitShaders() {
+function InitShaders() {
     const vertexShader = loadShader(Global.gl.VERTEX_SHADER, vsSource);
     const fragmentShader = loadShader(Global.gl.FRAGMENT_SHADER, fsSource);
 

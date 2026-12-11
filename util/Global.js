@@ -5,7 +5,7 @@
   static canvas
   static programInfo
   // This should be 400
-  static renderDistance = 400; 
+  static renderDistance = 600; 
 
   static mag = (v) => MathUtil.magnitude(v);
 
@@ -44,26 +44,29 @@
       funcs.start();
       const increments = 1000;
       let t = 0;
+      let dt = this.deltaTime*1000;
 
-      const v = Vector3.zero();
-      
-      // https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSbay3jitjZXR1EYMNrjMOdw6w56eYhhmql9UFGmckB3w&s
       const invoker = setInterval(() => {
-        t += (1/increments)*5;
-        if (t > 1) t = 1;
+        dt = this.deltaTime*1000;
+        t+=dt/increments;
 
-        if (typeof (v) === typeof (Vector3.zero())) {
-          v.x = MathUtil.lerp(a.x, b.x, t);
-          v.y = MathUtil.lerp(a.y, b.y, t);
-          v.z = MathUtil.lerp(a.z, b.z, t);
+        if(t>1) t=1;
+        console.log(t);
+
+        const c = new Vector3(
+          MathUtil.lerp(a.x, b.x, t),
+          MathUtil.lerp(a.y, b.y, t),
+          MathUtil.lerp(a.z, b.z, t)
+        )
+
+        funcs.update(c);
+
+        if(t>=1) {
+          funcs.end();
+          clearInterval(invoker);
         }
 
-        funcs.set(v);
-
-        if (t >= 1) clearInterval(invoker);
-      }, 1)
-
-      funcs.end();
+      }, (time*dt)/increments)
     }
   }
 }

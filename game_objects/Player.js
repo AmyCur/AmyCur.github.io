@@ -4,7 +4,7 @@
 class Player extends TransObject {
     idle = false;
     state = "walking"
-    t=0;
+    t = 0;
 
 
     // The player is special because theyre not actually a rendered thing, hence the no scale or rotation
@@ -53,7 +53,7 @@ class Player extends TransObject {
         //
 
         this.health = 100
-        
+
         this.jumpForce = data.jumpForce;
         this.godMode = true;
         this.devMode = false;
@@ -75,12 +75,11 @@ class Player extends TransObject {
         objects.trans.core.push(this);
 
         this.spawnPos = data.transform.position;
-        
+
 
 
         // I kinda love this
         this.attack = new Attack(0.3, 10, () => {
-            console.log(objects);
             if (!this.dead) {
                 const attackDir = VectorUtil.GetCameraForwardVector();
 
@@ -179,11 +178,6 @@ class Player extends TransObject {
             movementVector.Add(forwards);
 
         }
-
-
-
-
-
 
         this.AddVelocity(VectorUtil.Multiply(VectorUtil.Normalize(movementVector.ToVector3()), 200));
     }
@@ -310,19 +304,23 @@ class Player extends TransObject {
             objects.RemoveItemFromArray(rayObj, objects.mesh.other);
             player.health += medKit.heal;
         }
+        else {
+            try { rayObj?.OnRaycast(); }
+            catch { }
+        }
     }
 
 
 
-    
+
     Update() {
 
         // this.GetCurrentTile();
         // camera.transform.rotation.x += (Global.Time.Trigonometry.PositiveSecDeltaTime(1))*MathUtil.Deg2Rad;
-        
+
         // this.health=(Global.Time.Trigonometry.PositiveCotDeltaTime(1)*100);
-       
-        if(input.GetKeyThisFrame("KeyG")) console.log(this.transform.position);
+
+        if (input.GetKeyThisFrame("KeyG")) console.log(this.transform.position);
 
         if (this.transform.position.y < -300) {
             this.transform.position = this.spawnPos;
@@ -336,7 +334,7 @@ class Player extends TransObject {
             this.UpdatePosition();
 
             if (input.GetKeyThisFrame("ShiftLeft")) this.Dash();
-            if (input.GetKeyThisFrame("ControlLeft")) this.Slam();
+            // if (input.GetKeyThisFrame("ControlLeft")) this.Slam();
             if (input.GetKeyThisFrame("Space") && (player.Grounded() && !this.jumping)) player.Jump();
 
             this.angle++;
@@ -358,13 +356,29 @@ class Player extends TransObject {
             input.keysDownThisFrame[key] = false;
         }
 
-        if(this.transform.position.y < 2500){
+        if (this.transform.position.y < 2500) {
             ClearStack(0);
-            Global.renderDistance=1000;
+            Global.renderDistance = 1000;
+        }
+
+        if (this.transform.position.x >= 3250 && !platformMoved) {
+            platformMoved = true;
+
+            const plat = objects.FindFirstByName("Plat", objects.mesh.other);
+
+            Global.Time.LerpOverTime(plat.transform.position, VectorUtil.Add(plat.transform.position, VectorUtil.MultiplyVector(new Vector3(0,-2,0), tileSize)), {
+                update: (v) => plat.transform.position = v,
+                start: () => plat.properties.static=false,
+                end: () => {
+                    CreateTileWithOffset(new Vector3(8, -2, 0), "Brick_20")
+                    objects.RemoveItemFromArray(plat, objects.mesh.other);
+                },
+            }, 5_000)
+
+            console.log(plat);
         }
 
     }
-
 
     UpdatePosition() {
         this.AddVelocity(this.GetMovementInput());
@@ -375,10 +389,10 @@ class Player extends TransObject {
 const player = new Player(
     {
         transform: Transform
-            .default()  
-            .SetPositionf((0+25)*100, (1+25)*100, (0+25)*100)
+            .default()
+            .SetPositionf((0 + 25) * 100, (1 + 25) * 100, (0 + 25) * 100)
             // .SetPositionf((8+25)*100, (-1+25)*100, (0+25)*100)
-            .SetScalef(5,20,5),
+            .SetScalef(5, 20, 5),
         jumpForce: 8,
     }
 );

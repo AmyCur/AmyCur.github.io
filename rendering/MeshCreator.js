@@ -78,7 +78,6 @@
 
     const bufferData = GetShape(meshData.shape);
 
-    console.log(bufferData);
     if(meshData.tileType!=="clamp") bufferData.texCoord=this.UpdateTexCoordData(meshData, bufferData);
 
     

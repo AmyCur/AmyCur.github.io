@@ -32,7 +32,8 @@
         this.components = transObj.components;
         this.properties = transObj.properties;
         this.velocity = transObj.velocity;
-        this.properties.static = transObj.properties.static === undefined ? true : false;
+        if(transObj.properties?.static!==undefined) this.properties.static=true;
+        
     }
 
     GetCorners() {
@@ -52,7 +53,7 @@
 
     IsColliding() {
 
-        if (this.properties.static) return false;
+        if (this.properties.static==undefined || this.properties.static==false) return false;
 
         const cv = this.velocity.current;
         const vel = this.velocity.current;
@@ -80,7 +81,7 @@
                     continue;
                 }
 
-                // if(this===mesh) continue;
+                if(this===mesh) continue;
 
 
                 const meshPos = mesh.transform.position;
