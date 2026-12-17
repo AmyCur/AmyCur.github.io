@@ -1,5 +1,5 @@
 
- const VectorUtil = {
+const VectorUtil = {
     Print(v, mult = 1) {
         const x = SUtil.TruncateComponent(v.x * mult);
         const y = SUtil.TruncateComponent(v.y * mult);
@@ -33,6 +33,18 @@
         return v;
     },
 
+    RotateTowards(c, p, o=0){
+
+        const dx = c.x-p.x;
+        const dz = c.z-p.z;
+
+        const yaw = Math.atan2(dx, dz);
+        
+        
+        
+        return new Vector3(0, yaw-(o*MathUtil.Deg2Rad), 0);
+    },
+
     ClampPlayerPositon(pp, min, max) {
         min.y = -10000;
         max.y = 10000;
@@ -61,10 +73,10 @@
         return f >= min && f <= max;
     },
 
-    VectorInRange(v, min, max){
-        const xir = this.InRange(v.x,min.x,max.x);
-        const yir = this.InRange(v.y,min.y,max.y);
-        const zir = this.InRange(v.z,min.z,max.z);
+    VectorInRange(v, min, max) {
+        const xir = this.InRange(v.x, min.x, max.x);
+        const yir = this.InRange(v.y, min.y, max.y);
+        const zir = this.InRange(v.z, min.z, max.z);
 
         return (xir && yir && zir);
     },
@@ -77,17 +89,25 @@
 
         return v;
     },
-    
-    ClampVectorByLength(vec, min, max){
+
+    ClampVectorByLength(vec, min, max) {
 
         const length = this.GetLength(vec);
 
 
-        if(length>max) return VectorUtil.Multiply(VectorUtil.Normalize(vec), max);
-        if(length<min) return VectorUtil.Multiply(VectorUtil.Normalize(vec), min);
-        
+        if (length > max) return VectorUtil.Multiply(VectorUtil.Normalize(vec), max);
+        if (length < min) return VectorUtil.Multiply(VectorUtil.Normalize(vec), min);
+
         return vec;
 
+    },
+
+    GetCrossProduct(a, b) {
+        return new Vector3(
+            a.y * b.z - a.z * b.y,
+            a.z * b.x - a.x * b.z,
+            a.x * b.y - a.y * b.x
+        );
     },
 
 
@@ -100,6 +120,7 @@
     },
 
     Add(v1, v2) {
+        if(v2==null) return v1;
         return new Vector3(v1.x + v2.x, v1.y + v2.y, v1.z + v2.z);
     },
 
@@ -111,16 +132,16 @@
         return new Vector3(-v.x, -v.y, -v.z);
     },
 
-    IsPlayerLooking(v, pp){
+    IsPlayerLooking(v, pp) {
         const cf = this.Normalize(this.GetCameraForwardVector());
         const dp = this.GetDotProduct3D(v, pp);
 
         const sign = Math.sign(dp);
         console.log(sign);
-        return (sign===1);
+        return (sign === 1);
     },
 
-    GetDotProduct2D(v1, v2){
+    GetDotProduct2D(v1, v2) {
 
         const nv1 = this.Normalize(v1);
         const nv2 = this.Normalize(v2);
@@ -128,22 +149,22 @@
         const a = new Vector3(nv1.x, -nv1.z, 0);
         const b = new Vector3(nv2.x, -nv2.z, 0);
 
-        const dot = MathUtil.clamp(2*((a.x*b.x)+(a.y*b.y)), 0.01, 10000);
+        const dot = MathUtil.clamp(2 * ((a.x * b.x) + (a.y * b.y)), 0.01, 10000);
 
-        const lengths = MathUtil.clamp((this.GetLength(a)*this.GetLength(b)), 0.01, 1000000);
+        const lengths = MathUtil.clamp((this.GetLength(a) * this.GetLength(b)), 0.01, 1000000);
 
-        const angle = Math.acos(dot/lengths);
+        const angle = Math.acos(dot / lengths);
 
 
         return angle;
     },
 
-    GetDotProduct3D(v1, v2){
-        const dot = (v1.x*v2.x)+(v1.y*v2.y)+(v1.z*v2.z);
+    GetDotProduct3D(v1, v2) {
+        const dot = (v1.x * v2.x) + (v1.y * v2.y) + (v1.z * v2.z);
 
-        const length = this.GetLength(v1)*this.GetLength(v2);
+        const length = this.GetLength(v1) * this.GetLength(v2);
 
-        return(Math.acos(dot/length));
+        return (Math.acos(dot / length));
     },
 
     GetDotProductAngle(v1, v2) {
@@ -160,8 +181,8 @@
         return this.GetVectorFromAngles(alpha, beta);
     },
 
-    Dividef(v, f){
-        return new Vector3(v.x/f,v.y/f,v.z/f);
+    Dividef(v, f) {
+        return new Vector3(v.x / f, v.y / f, v.z / f);
     },
 
     GetVectorFromAngles(alpha, beta) {

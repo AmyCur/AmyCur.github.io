@@ -24,6 +24,7 @@ class Player extends TransObject {
             }
         })
 
+        this.properties.static = false;
 
         this.text = {
             position: document.getElementById("player-pos"),
@@ -55,7 +56,7 @@ class Player extends TransObject {
         this.health = 100
 
         this.jumpForce = data.jumpForce;
-        this.godMode = true;
+        this.godMode = false;
         this.devMode = false;
         this.sprinting = false;
 
@@ -64,27 +65,29 @@ class Player extends TransObject {
         this.speed = {
             base: 0.7,
             sprint: 0.8,
-            current: 0.5
+            current: 0.5,
+            length: () => VectorUtil.GetLength(this.velocity.current)
         };
         this.stamina = 100;
 
-        this.attackRange = 30;
+        this.attackRange = 100;
 
         this.drag = new Vector3(0.7, 0.9, 0.7);
+        this.entity = true;
 
         objects.trans.core.push(this);
 
-        this.spawnPos = data.transform.position;
 
 
 
-        // I kinda love this
+
         this.attack = new Attack(0.3, 10, () => {
             if (!this.dead) {
-                const attackDir = VectorUtil.GetCameraForwardVector();
+                const attackDir = camera.forward;
 
                 AudioManager.PlayAudio({
-                    url: "/assets/explosion.wav"
+                    url: sounds.Explosion,
+                    pitch: true,
                 })
 
                 const hitObj = Raycast.ShootRay({
@@ -93,16 +96,44 @@ class Player extends TransObject {
                     maxRange: this.attackRange
                 });
 
-                if (hitObj?.IsEnemy()) {
-                    console.log("Hit");
-                    hitObj.components.enemy.TakeDamage(this.attack.damage);
+                if (hitObj != null) {
+                    new ParticleSystem({
+                        transform: Transform.default().SetPositionf(
+                            hitObj.hitPos.x,
+                            hitObj.hitPos.y,
+                            hitObj.hitPos.z
+                        ),
+                        gravity: 0.05,
+                        lifeTime: 1,
+                        texture: hitObj.inTexture,
+                        numParticles: 3
+                    })
+
+                    if (objects.mesh.enemies.includes(hitObj)) {
+                        hitObj.health -= 10;
+                        if (hitObj.health <= 0) {
+                            objects.RemoveItemFromArray(hitObj, objects.mesh.enemies);
+                        }
+                    }
+                    else {
+
+                        if (hitObj.properties.destructable?.can) {
+
+                            if (hitObj.properties.destructable.On != undefined) hitObj.properties.destructable.On();
+
+                            objects.RemoveItemFromArray(hitObj, objects.mesh.static);
+                            objects.RemoveItemFromArray(hitObj, objects.mesh.transparent);
+                            if (hitObj.properties.destructable.sound != undefined) {
+                                AudioManager.PlayAudio({
+                                    url: hitObj.properties.destructable.sound
+                                })
+                            }
+                        }
+                    }
+
                 }
 
-                else if (hitObj !== null) {
-                    objects.RemoveItemFromArray(hitObj, objects.mesh.static);
-                    console.log(hitObj);
-                }
-
+           
 
 
                 this.attack.Cooldown();
@@ -267,9 +298,23 @@ class Player extends TransObject {
     }
 
     Jump() {
+        AudioManager.PlayAudio({
+            url: sounds.Stone_Jump,
+            pitch: true,
+        })
+
         this.movementStates.UpdateState("jumped");
 
         this.gravityScale = 0.05;
+
+        const iv = setInterval(() => {
+            if (this.Grounded()) {
+                AudioManager.PlayAudio({
+                    url: sounds.Stone_Land,
+                })
+                clearInterval(iv);
+            }
+        }, 20)
 
 
         if (!this.jumping) {
@@ -282,6 +327,7 @@ class Player extends TransObject {
                 const invoker = setInterval(() => {
                     if (this.Grounded()) {
                         this.drag = new Vector3(0.7, 0.9, 0.7);
+
                         clearInterval(invoker);
                     }
                 }, 200)
@@ -315,19 +361,23 @@ class Player extends TransObject {
 
     Update() {
 
+        if(input.GetKeyThisFrame("KeyU")) this.TakeDamage(10);
+
         // this.GetCurrentTile();
         // camera.transform.rotation.x += (Global.Time.Trigonometry.PositiveSecDeltaTime(1))*MathUtil.Deg2Rad;
 
-        // this.health=(Global.Time.Trigonometry.PositiveCotDeltaTime(1)*100);
+        // this.health=(Global.Time.Trigonometry.PositiveCosDeltaTime(1)*100);
 
         if (input.GetKeyThisFrame("KeyG")) console.log(this.transform.position);
 
-        if (this.transform.position.y < -300) {
-            this.transform.position = this.spawnPos;
+        if (this.transform.position.y < 1000) {
             this.velocity.current = Vector3.zero();
+            this.transform.position = new Vector3(2500, 2600, 2500);
         }
 
         this.health = MathUtil.clamp(this.health, 0, 100);
+
+
 
         if (!this.dead) {
             this.Gravity();
@@ -350,33 +400,45 @@ class Player extends TransObject {
             this.GetTriggerHits(rayObj);
 
 
+            if (MathUtil.magnitude(Math.round(Math.sin(input.angle) * 30) / 30) === 0.5 && VectorUtil.GetLength(this.velocity.current) > 1) {
+
+                const sa = [
+                    sounds.foley_footstep_vinyl_1,
+                    sounds.foley_footstep_vinyl_2,
+                    sounds.foley_footstep_vinyl_3,
+                    sounds.foley_footstep_vinyl_4,
+                ]
+
+                AudioManager.PlayAudio({
+                    url: sa[Random.RandInt(0, sa.length - 1)]
+                })
+            }
+
+
         }
 
         for (let key in input.keysDownThisFrame) {
             input.keysDownThisFrame[key] = false;
         }
 
-        if (this.transform.position.y < 2500) {
-            ClearStack(0);
-            Global.renderDistance = 1000;
-        }
+    
 
-        if (this.transform.position.x >= 3250 && !platformMoved) {
-            platformMoved = true;
+        // if (this.transform.position.x >= 3250 && !platformMoved) {
+        //     platformMoved = true;
 
-            const plat = objects.FindFirstByName("Plat", objects.mesh.other);
+        //     const plat = objects.FindFirstByName("Plat", objects.mesh.other);
 
-            Global.Time.LerpOverTime(plat.transform.position, VectorUtil.Add(plat.transform.position, VectorUtil.MultiplyVector(new Vector3(0,-2,0), tileSize)), {
-                update: (v) => plat.transform.position = v,
-                start: () => plat.properties.static=false,
-                end: () => {
-                    CreateTileWithOffset(new Vector3(8, -2, 0), "Brick_20")
-                    objects.RemoveItemFromArray(plat, objects.mesh.other);
-                },
-            }, 5_000)
+        //     Global.Time.LerpOverTime(plat.transform.position, VectorUtil.Add(plat.transform.position, VectorUtil.MultiplyVector(new Vector3(0, -2, 0), tileSize)), {
+        //         update: (v) => plat.transform.position = v,
+        //         start: () => plat.properties.static = false,
+        //         end: () => {
+        //             CreateTileWithOffset(new Vector3(8, -2, 0), "Brick_20")
+        //             objects.RemoveItemFromArray(plat, objects.mesh.other);
+        //         },
+        //     }, 5_000)
 
-            console.log(plat);
-        }
+        //     console.log(plat);
+        // }
 
     }
 
@@ -391,7 +453,7 @@ const player = new Player(
         transform: Transform
             .default()
             .SetPositionf((0 + 25) * 100, (1 + 25) * 100, (0 + 25) * 100)
-            // .SetPositionf((8+25)*100, (-1+25)*100, (0+25)*100)
+            // .SetPositionf((10 + 25) * 100, (-1 + 25) * 100, (0 + 25) * 100)
             .SetScalef(5, 20, 5),
         jumpForce: 8,
     }

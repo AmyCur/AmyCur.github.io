@@ -1,0 +1,4 @@
+{
+  "terser": "terser ./build/static/js/*.js -c -m --mangle-props regex=/_$/",
+  "build": "react-scripts build && npm run terser"
+}

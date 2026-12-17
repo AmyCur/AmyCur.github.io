@@ -1,62 +1,64 @@
 
- const MeshCreator = {
+const MeshCreator = {
 
-  Pow(x){
-    return 2**x;
+  Pow(x) {
+    return 2 ** x;
   },
 
-  UpdateTexCoordData(mesh, data){
+  UpdateTexCoordData(mesh, data) {
     const nt = data.texCoord;
 
-    if(mesh.properties.targetSize===undefined) mesh.properties.targetSize=3;
+    if (mesh.properties.targetSize === undefined) mesh.properties.targetSize = 3;
 
-    const sc = VectorUtil.Dividef(mesh.transform.scale, 100/this.Pow(mesh.properties.targetSize));
+    const sc = VectorUtil.Dividef(mesh.transform.scale, 100 / this.Pow(mesh.properties.targetSize));
 
     // Note: trial and error
 
     // Front
-    nt[2]*=sc.x;
-    nt[4]*=sc.x;
-    nt[5]*=sc.y;
-    nt[7]*=sc.y;
+    nt[2] *= sc.x;
+    nt[4] *= sc.x;
+    nt[5] *= sc.y;
+    nt[7] *= sc.y;
     // Back
-    nt[2+8]*=sc.y;
-    nt[4+8]*=sc.y;
-    nt[5+8]*=sc.x;
-    nt[7+8]*=sc.x;
+    nt[2 + 8] *= sc.y;
+    nt[4 + 8] *= sc.y;
+    nt[5 + 8] *= sc.x;
+    nt[7 + 8] *= sc.x;
 
     // Top
-    nt[2+16]*=sc.z;
-    nt[4+16]*=sc.z;
-    nt[5+16]*=sc.x;
-    nt[7+16]*=sc.x;
+    nt[2 + 16] *= sc.z;
+    nt[4 + 16] *= sc.z;
+    nt[5 + 16] *= sc.x;
+    nt[7 + 16] *= sc.x;
 
     // Bottom
-    nt[2+24]*=sc.z;
-    nt[4+24]*=sc.z;
-    nt[5+24]*=sc.x;
-    nt[7+24]*=sc.x;
+    nt[2 + 24] *= sc.z;
+    nt[4 + 24] *= sc.z;
+    nt[5 + 24] *= sc.x;
+    nt[7 + 24] *= sc.x;
 
     // Right
-    nt[2+32]*=sc.y;
-    nt[4+32]*=sc.y;
-    nt[5+32]*=sc.z;
-    nt[7+32]*=sc.z;
+    nt[2 + 32] *= sc.y;
+    nt[4 + 32] *= sc.y;
+    nt[5 + 32] *= sc.z;
+    nt[7 + 32] *= sc.z;
 
     //Left
-    nt[2+40]*=sc.z;
-    nt[4+40]*=sc.z;
-    nt[5+40]*=sc.y;
-    nt[7+40]*=sc.y;
-    
+    nt[2 + 40] *= sc.z;
+    nt[4 + 40] *= sc.z;
+    nt[5 + 40] *= sc.y;
+    nt[7 + 40] *= sc.y;
+
     return nt;
   },
 
-  CreateStandardMesh(meshData){
+  CreateStandardMesh(meshData) {
     // Takes in a texture, and a transform
 
+    if(meshData.shape===undefined) meshData.shape="cube";
+
     return MeshCreator.CreateMesh({
-      shape: "cube",
+      shape: meshData.shape,
       properties: {
         raycastable: true,
         name: "StandardObject",
@@ -68,45 +70,53 @@
       },
       transform: meshData.transform,
       velocity: {
-        current: Vector3.zero(), 
+        current: Vector3.zero(),
       },
-      targetArray: (v) => objects.mesh.static.push(v),
+      targetArray: (v) => {
+        if (meshData.targetArray != undefined) meshData.targetArray(v);
+        else objects.mesh.static.push(v);
+      },
     })
   },
 
+
+
   CreateMesh(meshData) {
+    const m = {};
+    m.inTexture = meshData.properties.texture;
 
     const bufferData = GetShape(meshData.shape);
 
-    if(meshData.tileType!=="clamp") bufferData.texCoord=this.UpdateTexCoordData(meshData, bufferData);
+    if (meshData.tileType !== "clamp") bufferData.texCoord = this.UpdateTexCoordData(meshData, bufferData);
 
-    
+
     const bufferInstance = this.CreateBuffer(bufferData);
 
-    if(meshData.properties===undefined) meshData.properties=Mesh.defaultProperties();
-    if(meshData.components===undefined) meshData.components={};
+    if (meshData.properties === undefined) meshData.properties = Mesh.defaultProperties();
+    if (meshData.components === undefined) meshData.components = {};
 
-    const m = {};
 
-    for(const prop in meshData){
+
+    for (const prop in meshData) {
       m[prop] = meshData[prop];
     }
+
 
     m["bufferData"] = bufferData;
 
     m["buffers"] = new Buffer(
-        bufferInstance.positionBuffer,
-        bufferInstance.textureBuffer,
-        bufferInstance.indexBuffer,
-        bufferInstance.normalBuffer
+      bufferInstance.positionBuffer,
+      bufferInstance.textureBuffer,
+      bufferInstance.indexBuffer,
+      bufferInstance.normalBuffer
     );
 
-  
+
     const mesh = new Mesh(m);
 
 
 
-    if(meshData.targetArray!==undefined) meshData.targetArray(mesh);
+    if (meshData.targetArray !== undefined) meshData.targetArray(mesh);
     // if(mesh.properties.name==="Button") console.log(mesh);
 
     return mesh;
@@ -126,7 +136,7 @@
     };
   },
 
-  CreateNormalBuffer(normals){
+  CreateNormalBuffer(normals) {
     const normalBuffer = Global.gl.createBuffer();
 
     Global.gl.bindBuffer(Global.gl.ARRAY_BUFFER, normalBuffer);

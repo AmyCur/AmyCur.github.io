@@ -1,0 +1,1 @@
+By John Dickson Batten(Life time: 8 October 1860 – 5 August 1932) - Original publication: "English Fairy Tales" by Joseph Jacobs, 1890Immediate source: https://hubpages.com/literature/The-Goblin-in-the-Forest-A-Childrens-Tale, Public Domain, https://commons.wikimedia.org/wiki/Special:Redirect/page/127900574

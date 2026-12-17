@@ -9,9 +9,10 @@
         static: [],
         other: [],
         colliders: [],
+        transparent: [],
 
         GetAll() {
-            return this.enemies.concat(this.static, this.other, this.colliders);
+            return this.static.concat(this.other, this.colliders, this.transparent, this.enemies);
         }
     }
 
@@ -20,15 +21,28 @@
         // Player, camera and other required objects
         core: [],
         other: [],
+        triggers: [],
 
         GetAll() {
-            return this.core.concat(this.other);
+            return this.core.concat(this.other, this.triggers);
         }
 
     }
 
     lights = {
         point: [],
+
+        GetAll(){
+            return this.point;
+        }
+    }
+
+    particles = {
+        systems: [],
+
+        GetAll(){
+            return this.systems;
+        }
     }
 
     FindAllByName(name, location) {
@@ -60,7 +74,7 @@
         let colObjs = [];
         const allObj = this.GetAllTransObjects();
         for (let obj of allObj) {
-            if (obj.components.collider !== undefined) {
+            if (obj.components?.collider !== undefined) {
                 colObjs.push(obj);
             }
         }
@@ -88,8 +102,21 @@
     GetAllTransObjects() {
         const allMesh = this.mesh.GetAll();
         const allTrans = this.trans.GetAll();
+        const allLight = this.lights.GetAll();
+        const allParticleSystems = this.particles.GetAll();
 
-        return allMesh.concat(allTrans);
+        return allMesh.concat(allTrans, allLight, allParticleSystems);
+    }
+
+    GetAllNonStaticTransObjects(){
+        const at = this.GetAllTransObjects();
+        const allNonStatic = [];
+        
+        at.forEach((t) => {
+            if(t.properties?.static==false) allNonStatic.push(t);
+        })
+
+        return allNonStatic;
     }
 
     MoveAllObjects() {

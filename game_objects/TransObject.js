@@ -1,6 +1,6 @@
 "use strict";
 
- class TransObject {
+class TransObject {
 
 
     static default = () => new TransObject
@@ -32,8 +32,8 @@
         this.components = transObj.components;
         this.properties = transObj.properties;
         this.velocity = transObj.velocity;
-        if(transObj.properties?.static!==undefined) this.properties.static=true;
-        
+        if (transObj.properties?.static !== undefined) this.properties.static = true;
+
     }
 
     GetCorners() {
@@ -53,90 +53,76 @@
 
     IsColliding() {
 
-        if (this.properties.static==undefined || this.properties.static==false) return false;
+        if (this.properties.static == undefined || this.properties.static == true) return false;
 
         const cv = this.velocity.current;
-        const vel = this.velocity.current;
+        const range = 2;
 
-        const corners = this.GetCorners();
-        const allColliders = objects.GetAllColliderObjects();
+        const faces = [
+            new Vector3(this.transform.scale.x / 2, 0, 0),
+            new Vector3(-this.transform.scale.x / 2, 0, 0),
+            new Vector3(0, this.transform.scale.y / 2, 0),
+            new Vector3(0, -this.transform.scale.y / 2, 0),
+            new Vector3(0, 0, this.transform.scale.z / 2),
+            new Vector3(0, 0, -this.transform.scale.z / 2),
+        ]
 
-        const increment = 0.01;
+        // console.log(faces);
 
-        for (let f = 0; f < 1; f += increment) {
+        for (const face of faces) {
 
-            if (f > 1) f = 1;
-
-            const cornerPos = new Vector3(
-                MathUtil.lerp(corners[0].x, corners[1].x, Math.floor(f * (1 / increment)) % 2 === 0 ? 1 : 0),
-                MathUtil.lerp(corners[0].y, corners[1].y, f),
-                MathUtil.lerp(corners[0].z, corners[1].z, Math.floor(f * (1 / increment)) % 2 === 0 ? 1 : 0)
-            )
-
-            const tp = VectorUtil.Add(cornerPos, cv);
-            
-            for (const mesh of allColliders) {
-
-                if(!mesh.components.collider.active){
-                    continue;
-                }
-
-                if(this===mesh) continue;
+            const cardinality = new Vector3(
+                Math.sign(face.x),
+                Math.sign(face.y),
+                Math.sign(face.z)
+            );
 
 
-                const meshPos = mesh.transform.position;
-                const meshScale = mesh.transform.scale;
+            const sp = VectorUtil.Add(face, this.transform.position);
 
-                const colliderPositionOffset = mesh.components.collider !== null ? mesh.components.collider.offset : Vector3.zero();
-                const colliderScaleOffset = mesh.components.collider !== null ? mesh.components.collider.scale : Vector3.one();
+            const ray = Raycast.ShootRay({
+                increments: 100,
+                trans: this,
+                startPos: sp,
+                direction: cardinality,
+                maxRange: range,
+            })
 
-                const colliderPos = VectorUtil.Add(meshPos, colliderPositionOffset);
-                const colliderScale = VectorUtil.MultiplyVector(meshScale, colliderScaleOffset);
+            if (ray != null && ray.properties.raycasable != false && !ray.components.collider?.trigger && ray!=this) {
+                if (cardinality.x === -1) cv.x = MathUtil.clamp(cv.x, 0, 10_000);
+                if (cardinality.x === 1) cv.x = MathUtil.clamp(cv.x, -10_000, 0);
 
-                const minBounds = VectorUtil.Subtract(colliderPos, VectorUtil.Dividef(colliderScale, 2));
-                const maxBounds = VectorUtil.Add(colliderPos, VectorUtil.Dividef(colliderScale, 2));
+                if (cardinality.y === -1 || this.Grounded()) cv.y = MathUtil.clamp(cv.y, 0, 10_000);
+                if (cardinality.y === 1) cv.y = MathUtil.clamp(cv.y, -10_000, 0);
 
-
-                for (let t = 0; t < 1; t += 0.01) {
-
-                    const vLerp = new Vector3(
-                        MathUtil.lerp(cornerPos.x, tp.x, t),
-                        MathUtil.lerp(cornerPos.y, tp.y, t),
-                        MathUtil.lerp(cornerPos.z, tp.z, t)
-                    )
-
-                    if (VectorUtil.VectorInRange(vLerp, minBounds, maxBounds)) {
-                        const xNeg = Math.sign(cv.x) === -1;
-                        const yNeg = Math.sign(cv.y) === -1;
-                        const zNeg = Math.sign(cv.z) === -1;
-
-                        // this.(VectorUtil.Invert(this.velocity.current));
-
-                        vel.x = 0/*MathUtil.clamp(vel.x, xNeg ? 0 : this.velocity.min, xNeg ? this.velocity.max : 0);*/
-                        vel.y = 0;/*MathUtil.clamp(vel.y, yNeg ? 0 : this.velocity.min, yNeg ? this.velocity.max : 0);*/
-                        vel.z = 0/*MathUtil.clamp(vel.z, zNeg ? 0 : this.velocity.min, zNeg ? this.velocity.max : 0);*/
-
-                        return true;
-                    }
-                }
-
+                if (cardinality.z === -1) cv.z = MathUtil.clamp(cv.z, 0, 10_000);
+                if (cardinality.z === 1) cv.z = MathUtil.clamp(cv.z, -10_000, 0);
 
             }
+
+
         }
 
+        this.velocity.current = cv;
 
         return false;
     }
 
     ClampVelocityByCollision() {
-        if (this.IsColliding()) return Vector3.zero();
+        // if (this.IsColliding()) return Vector3;
+        // this.IsColliding();
         return this.velocity.current;
 
     }
 
     Move() {
+
+
         // If colliding after movement (i.e object spawned on mobing object without collision checking) move backwards
-        if (this.IsColliding()) this.transform.position = VectorUtil.Subtract(this.transform.position, this.velocity.current);
+        if (this.IsColliding()) {
+            this.transform.position = VectorUtil.Subtract(this.transform.position, this.velocity.current);
+            if(objects.mesh.enemies.includes(this)) console.log("Col");
+        }
         this.transform.position.Add(this.ClampVelocityByCollision());
 
     }
@@ -159,8 +145,9 @@
         this.velocity.current = currentVelocityVector;
     }
 
-    
+
     ReduceVelocity() {
+
 
         this.velocity.current = VectorUtil.MultiplyVector(this.velocity.current, this.drag)
 
@@ -173,11 +160,16 @@
         const obj = Raycast.ShootRay({
             startPos: this.transform.position,
             direction: Vector3.down(),
-            maxRange: this.transform.scale.y,
+            maxRange: this.transform.scale.y / 2 + 5,
             trans: this
         });
 
 
-        return obj !== null && !obj.components.collider?.isTrigger;
+        if (obj !== null && !obj.components.collider?.isTrigger && obj.properties.raycasable) {
+            this.transform.position.y + obj.transform.position.y;
+        }
+
+
+        return obj !== null && !obj.components.collider?.isTrigger && obj.properties.raycastable;
     }
 }

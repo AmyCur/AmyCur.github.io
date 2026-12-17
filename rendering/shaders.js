@@ -9,7 +9,7 @@ const vsSource = `#version 300 es
 
     uniform mat4 uModelViewMatrix;
     uniform mat4 uProjectionMatrix;
-    uniform mat4 modelMatrix;
+    uniform mat4 uModelMatrix;
 
     in highp vec3 aPosition;
     out highp vec3 vPosition;
@@ -19,10 +19,10 @@ const vsSource = `#version 300 es
     out highp vec2 vTextureCoord;
 
     void main() {
-        vNormal = normalize(mat3(transpose(inverse(modelMatrix))) * aNormal);
+        vNormal = normalize(mat3(transpose(inverse(uModelMatrix))) * aNormal);
         vTextureCoord = aTextureCoord;
-        vPosition = vec3(modelMatrix * aVertexPosition);
-        gl_Position = uProjectionMatrix * uModelViewMatrix * modelMatrix  * aVertexPosition;
+        vPosition = vec3(uModelMatrix * aVertexPosition);
+        gl_Position = uProjectionMatrix * uModelViewMatrix * uModelMatrix  * aVertexPosition;
     }
 `;
 
@@ -41,6 +41,8 @@ const fsSource = `#version 300 es
     in highp vec3 vPosition;
 
     uniform sampler2D uTexture;
+    uniform sampler2D uTransparency;
+
     uniform lowp float uHealth;
     uniform lowp float uDepth;
 
@@ -68,6 +70,7 @@ const fsSource = `#version 300 es
     out highp vec4 fragColor;
 
     uniform lowp vec2 uResolution;
+    uniform lowp float uAlpha;
 
     const lowp float PIXEL_SIZE = 10.;
     const lowp float CELL_PIXEL_SIZE = 5. * PIXEL_SIZE;
@@ -88,7 +91,7 @@ const fsSource = `#version 300 es
         return 1. / sin(theta);
     }
 
-    lowp float Bayer(lowp vec2 a){
+    lowp float CalculateDither(lowp vec2 a){
         a = floor(a);
         return fract(a.x/2. + a.y/3. * a.y/0.75);
     }
@@ -103,7 +106,16 @@ const fsSource = `#version 300 es
 
         // highp vec4 ctc = tc;
 
-        tc=mix(tc, vec4(0,0,.2,tc.a), clamp(depth, 0., 1.));
+    
+
+
+        tc=mix(
+            tc, 
+            mix(
+                vec4(0,0,.2, uAlpha==1. ? 1. : 0.), 
+                vec4(1.,0.,0., tc.a), 
+                1.-uHealth), 
+            clamp(depth, 0., 1.));
         
         // for(int i = 0; i < numLights; i++){
         //     Light l = uLights[i];
@@ -114,9 +126,9 @@ const fsSource = `#version 300 es
 
     lowp vec4 BaseColor(highp vec4 tc){
         return mix(
-        vec4(tc.r/2., 0. , tc.g +sin(uTime)/50., tc.a)+tc/3., 
-        tc, 
-        .6
+            vec4(tc.r/2., 0. , tc.g +sin(uTime)/50., tc.a)+vec4(tc.rgb/3., tc.a), 
+            tc, 
+            .6
         );
     }
 
@@ -170,7 +182,7 @@ const fsSource = `#version 300 es
 
         lowp vec2 uv = cellCoord/uResolution * vec2(aspectRatio, 1.);
 
-        lowp float dither = Bayer(fragCoord);
+        lowp float dither = CalculateDither(fragCoord);
         
         lowp float ditherMult = cos(uTime*30.)/100.;
         // lowp float ditherMult = 0.;
@@ -187,11 +199,17 @@ const fsSource = `#version 300 es
         tc=vec4(mix(vec3(grey), tc.rgb, csc(step(sin(uTime*(uHealth*100.)), cot(uRand)))), tc.a);
     }
 
+    void ApplyAlpha(inout lowp vec4 tc){
+        tc = vec4(tc.rgb, tc.a);    
+       
+    }
+
     void ApplyShaders(inout highp vec4 tc){
         ApplyDamageColor(tc);
         Glitch(tc);
         ApplyDithering(tc);
         // ApplyLight(tc);
+        ApplyAlpha(tc);
         DarkenByDepth(tc);
     }
 
@@ -210,12 +228,13 @@ const fsSource = `#version 300 es
 
     void main() {
         highp vec4 tc = texture(uTexture, vTextureCoord);
-
+        // highp vec4 transMap = texture(uTransparency, vTextureCoord);
+        
         ApplyShaders(tc);
 
         fragColor = tc;
     }
-  `;
+`;
 
 function InitShaders() {
     const vertexShader = loadShader(Global.gl.VERTEX_SHADER, vsSource);

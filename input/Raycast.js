@@ -75,11 +75,13 @@
                 const hitObject = this.GetHitObject(rayVec);
 
                 // If you have return it, else keep going
-                if (hitObject?.mesh != null && hitObject !== data.trans) {
+                if (hitObject?.mesh != null && hitObject !== data.trans && !hitObject.components?.collider?.trigger) {
                     
-                    if(hitObject.mesh.OnRaycast !== undefined ){
+                    if(hitObject.mesh.OnRaycast !== undefined){
                         hitObject.mesh.OnRaycast(hitObject.mesh);
                     }
+
+                    hitObject.mesh.hitPos = rayVec;
                                    
                     
                     //! This is a Mesh (God i wish JS had types!)

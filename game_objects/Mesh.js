@@ -1,7 +1,7 @@
 
 "use strict";
 
- class Mesh extends TransObject {
+class Mesh extends TransObject {
     static default = () => new Mesh(
         Buffer.default(),
         Transform.default(),
@@ -47,7 +47,9 @@
         this.components = mesh.components;
         this.properties = mesh.properties;
         this.OnRaycast = mesh.OnRaycast;
-     
+
+        this.update = mesh.update;
+
 
 
         // Gives the ability to parse whatever variable is required 
@@ -69,9 +71,20 @@
             });
         }
 
+        if (mesh.properties.transTexture !== undefined) {
+            this.transTexture = textures.loadTexture({
+                url: mesh.properties.transTexture
+            })
+        }
+        else {
+            this.transTexture = textures.loadTexture({
+                url: "assets/Base_Trans.png",
+            })
+        }
+
     }
 
-    ShouldRender(){
+    ShouldRender() {
         const pp = player.transform.position;
         const pos = this.transform.position;
 

@@ -5,7 +5,7 @@
   static canvas
   static programInfo
   // This should be 400
-  static renderDistance = 600; 
+  static renderDistance = 200; 
 
   static mag = (v) => MathUtil.magnitude(v);
 
@@ -51,7 +51,6 @@
         t+=dt/increments;
 
         if(t>1) t=1;
-        console.log(t);
 
         const c = new Vector3(
           MathUtil.lerp(a.x, b.x, t),

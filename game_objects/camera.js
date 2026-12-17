@@ -13,6 +13,15 @@ class Camera extends TransObject {
         this.fov = cameraData.fov;
 
         this.canvas = cameraData.canvas;
+        this.worldUp = new Vector3(0,1,0);
+
+
+        this.forward=new Vector3(0, 0,-1);
+        this.backwards=new Vector3(0, 0,1);
+        this.left = new Vector3(-1, 0, 0);
+        this.right = new Vector3(1, 0, 0);
+        this.up = new Vector3(0, 1, 0);
+        this.down = new Vector3(0, -1, 0);
 
         this.screenWidth = this.canvas.clientWidth;
         this.screenHeight = this.canvas.clientHeight;
@@ -24,6 +33,18 @@ class Camera extends TransObject {
 
     ClampRotation() {
         this.transform.rotation.y = MathUtil.clamp(this.transform.rotation.y, -90 * MathUtil.Deg2Rad, 90 * MathUtil.Deg2Rad);
+    }
+
+    Update(){
+        this.forward=VectorUtil.GetCameraForwardVector();
+        this.backwards=VectorUtil.Invert(this.forward);
+
+        this.right = VectorUtil.Normalize(VectorUtil.GetCrossProduct(this.forward, this.worldUp));
+        this.up = VectorUtil.Normalize(VectorUtil.GetCrossProduct(this.right, this.forward));
+        this.left = VectorUtil.Invert(this.right);
+        this.down = VectorUtil.Invert(this.up);
+
+      
     }
 
 
@@ -62,7 +83,7 @@ class Camera extends TransObject {
  const camera = new Camera({
     transform: {
         position: new Vector3(0, player.transform.scale.y/2, 0),
-        rotation: new Vector3(0, 0, 0),
+        rotation: new Vector3(-Math.PI/2, 0, 0),
         scale: new Vector3(1, 1, 1),
     },
     fov: 45,

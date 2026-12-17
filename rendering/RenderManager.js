@@ -1,18 +1,22 @@
 
 //#region Initialisation
 
-let fogFallOffRange = 150;
-
+let fogFallOffRange = 100;
+let currentHealthColor = 1;
+let targetFallOffRange = fogFallOffRange;
 
 function ReadyScene() {
-    Global.gl.clearColor(0.0, 0.0, 0.2, 1.0); // Clear to black, fully opaque
-    Global.gl.clearDepth(1.0); // Clear everything
-    Global.gl.enable(Global.gl.DEPTH_TEST); // Enable depth testing
-    Global.gl.depthFunc(Global.gl.LEQUAL); // Near things obscure far things
+    const gl = Global.gl;
+    gl.clearColor(MathUtil.lerp(1, 0, player.health / 100), 0.0, MathUtil.lerp(0, 0.2, player.health / 100), 1.0); // Clear to black, fully opaque
+    gl.clearDepth(1.0); // Clear everything
+    gl.enable(gl.DEPTH_TEST); // Enable depth testing
+    gl.depthFunc(gl.LEQUAL); // Near things obscure far things
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     // Clear the canvas before we start drawing on it.
 
-    Global.gl.clear(Global.gl.COLOR_BUFFER_BIT | Global.gl.DEPTH_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 }
 
 
@@ -53,7 +57,7 @@ function InitRendering() {
         uniformLocations: {
             projectionMatrix: gl.getUniformLocation(shaderProgram, "uProjectionMatrix"),
             modelViewMatrix: gl.getUniformLocation(shaderProgram, "uModelViewMatrix"),
-            modelMatrix: gl.getUniformLocation(shaderProgram, "modelMatrix"),
+            uModelMatrix: gl.getUniformLocation(shaderProgram, "uModelMatrix"),
             uTexture: gl.getUniformLocation(shaderProgram, "uTexture"),
             health: gl.getUniformLocation(shaderProgram, "uHealth"),
             uDepth: gl.getUniformLocation(shaderProgram, "uDepth"),
@@ -72,6 +76,8 @@ function InitRendering() {
             uConstant: gl.getUniformLocation(shaderProgram, "uConstant"),
             uLinear: gl.getUniformLocation(shaderProgram, "uLinear"),
             uQuadratic: gl.getUniformLocation(shaderProgram, "uQuadratic"),
+            uAlpha: gl.getUniformLocation(shaderProgram, "uAlpha"),
+            uTransparent: gl.getUniformLocation(shaderProgram, "uTransparent"),
         },
     };
 
@@ -86,11 +92,12 @@ function InitRendering() {
 
     //* Create the buffers
 
-    const fb = GenerateStaticMeshs();
+    const tr = GenerateStaticMeshs();
 
     return {
         gl: gl,
-        programInfo: programInfo
+        programInfo: programInfo,
+        tr: tr,
     }
 }
 //#endregion
@@ -155,7 +162,7 @@ function Render(programInfo) {
 
 
     const light = new Light({
-        transform: Transform.default().SetPosition(DeterminePosition(world.center,world.center,world.center)),
+        transform: Transform.default().SetPosition(DeterminePosition(world.center, world.center, world.center)),
         color: [1, 1, 1]
     })
 
@@ -181,9 +188,11 @@ function Render(programInfo) {
         player.transform.position.ToArray()
     )
 
+    fogFallOffRange = MathUtil.lerp(fogFallOffRange, targetFallOffRange, Global.Time.deltaTime);
+
     gl.uniform1f(
         programInfo.uniformLocations.uFogFallOffRange,
-        fogFallOffRange+(Global.Time.Trigonometry.PositiveSinDeltaTime(0.7)*fogFallOffRange/4 )
+        fogFallOffRange + (Global.Time.Trigonometry.PositiveSinDeltaTime(0.7) * fogFallOffRange / 4)
     )
 
     gl.uniform1f(
@@ -223,11 +232,13 @@ function Render(programInfo) {
         targetHealth = MathUtil.clamp((player.health / 100) + (Math.sin(player.angle * MathUtil.Deg2Rad * blinkSpeed) / 5), 0, 1);
     }
 
+    currentHealthColor = MathUtil.lerp(currentHealthColor, targetHealth, Global.Time.deltaTime);
+
 
     // Set Player health in shader
     gl.uniform1f(
         programInfo.uniformLocations.health,
-        targetHealth
+        currentHealthColor
     );
 
 
@@ -257,22 +268,19 @@ function Render(programInfo) {
     //     }
     // }
 
-    const allObjs = objects.mesh.GetAll();
+    const allMesh = objects.mesh.GetAll();
 
-    for (let obj of allObjs) {
-
-
-        if (obj.ShouldRender()){
-            obj.components.collider.active=true;
-            RenderBuffer(obj, programInfo);
+    for (let mesh of allMesh) {
+        if (mesh.ShouldRender()) {
+            RenderBuffer(mesh, programInfo, mesh.shape==="plane" ? 6 : 36);
         }
-        else{
-            obj.components.collider.active=false;
-        }
+       
+
+        if(mesh.components.collider!=null) mesh.components.collider.active = !mesh.ShouldRender();
     }
 }
 
-function RenderBuffer(mesh, programInfo, vertexCount = 36) {
+function RenderBuffer(mesh, programInfo, vertexCount = 6) {
 
     Global.gl.bindBuffer(Global.gl.ARRAY_BUFFER, null);
 
@@ -280,6 +288,8 @@ function RenderBuffer(mesh, programInfo, vertexCount = 36) {
     const modelDist = VectorUtil.GetLength(VectorUtil.Subtract(mesh.transform.position, player.transform.position));
 
     Global.gl.useProgram(programInfo.program);
+
+    Global.gl.uniform
 
     Global.gl.uniform1f(
         programInfo.uniformLocations.uDepth,
@@ -296,10 +306,15 @@ function RenderBuffer(mesh, programInfo, vertexCount = 36) {
         0.1
     )
 
+    Global.gl.uniform1f(
+        programInfo.uniformLocations.uAlpha,
+        mesh.alpha == undefined ? 1 : mesh.alpha
+    )
+
     //* Set the modelMatrix (NOT MODEL VIEW MATRIX)
 
     Global.gl.uniformMatrix4fv(
-        programInfo.uniformLocations.modelMatrix,
+        programInfo.uniformLocations.uModelMatrix,
         false,
         modelMatrix.m
     )
@@ -307,6 +322,8 @@ function RenderBuffer(mesh, programInfo, vertexCount = 36) {
     Global.gl.bindBuffer(Global.gl.ELEMENT_ARRAY_BUFFER, mesh.buffers.index);
 
     Global.gl.activeTexture(Global.gl.TEXTURE0);
+    Global.gl.bindTexture(Global.gl.TEXTURE_2D, mesh.transTexture);
+    Global.gl.uniform1i(programInfo.uniformLocations.uTransparent, 0);
     Global.gl.bindTexture(Global.gl.TEXTURE_2D, mesh.texture);
     Global.gl.uniform1i(programInfo.uniformLocations.uTexture, 0);
 
@@ -345,7 +362,7 @@ function SetPositionInBuffer(buffers, programInfo) {
 
 function SetTexCoordInBuffer(buffers, programInfo) {
 
-    const size = 2;
+const size = 2;
     const type = Global.gl.FLOAT;
 
     Global.gl.bindBuffer(Global.gl.ARRAY_BUFFER, buffers.texCoord);

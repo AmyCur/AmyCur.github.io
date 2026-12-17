@@ -34,6 +34,12 @@
         return [this.x, this.y, this.z];
     }
 
+    SY(y) {
+        const v = this;
+        v.y = y;
+        return v;
+    }
+
     ZY() {
         const v = this;
         v.y=0;

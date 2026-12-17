@@ -1,155 +1,66 @@
+"use strict";
+
+// Everything must be static
+class EnemyManager {
+
+    static target = player;
+    static speed = .1;
+    static stoppingDistance = 55;
+    static damage = 10;
 
 
- class EnemyManager {
 
-    types = [
-        new EnemyType("fly", 300, 10, 0.3),
-        new EnemyType("ground", 200, 5, 0.4)
-    ];
-
-    theta = 0;
-
-    GetRandomType() {
-        let sumOfWeights = 0;
-
-        for (const v of this.types) {
-            // This is the dumbest thing i have ever seen
-            sumOfWeights += v.weight;
-        }
-
-        const randint = Random.RandInt(0, sumOfWeights);
-
-        sumOfWeights = 0;
-
-        for (const v of this.types) {
-            if (randint > sumOfWeights + v.weight) {
-                sumOfWeights += v.weight;
-            }
-            else {
-                return v;
-            }
-        }
-
+    static DeterminePlayerDistance(e){
+        return VectorUtil.Subtract(this.target.transform.position, e.transform.position);
     }
 
-    static enemySpawnRadius = 30;
-    static lastEnemySpawnTick = 0;
-
-
-
-    static GetRandomVectorAroundThePlayer() {
-        const theta = MathUtil.clamp((Math.random() * 360) * MathUtil.Deg2Rad, 3, 8);
-        const pp = player.transform.position;
-        return new Vector3(pp.x + (Math.cos(theta) * this.enemySpawnRadius), pp.y, pp.z + (Math.sin(theta) * this.enemySpawnRadius));
+    static HandleAttack(e){
+        e.attack.CheckCD();
     }
 
-    HandleAI() {
-        for (let i = 0; i < objects.mesh.enemies.length; i++) {
-            const m = objects.mesh.enemies[i];
+    static #HandleAI(){
 
-            // m.parent.transform.position.y = m.parent.transform.position.y; 
+        const enemies = objects.mesh.enemies;
 
-            // m.transform.rotation.y = VectorUtil.GetDotProduct2D(player.transform.position, m.transform.position);
+        // If there are no enemies, dont do anything
+        if(enemies.length == 0) return;
+
+        enemies.forEach((e) => {
+            // Get player distance (to get length)
+            const tv = this.DeterminePlayerDistance(e);
+            // Get Length
+            const ltv = VectorUtil.GetLength(tv);
+            // Normalize and then multiply by speed, to get the actual movement vector
+            const ntv = VectorUtil.Multiply(VectorUtil.Normalize(tv), this.speed);
             
+            if(ltv > this.stoppingDistance) e.AddVelocity(ntv);  
+            else this.HandleAttack(e);
 
-            const enem = objects.mesh.enemies[i].components.enemy;
-
-
-            if (enem.intelligent) {
-
-                enem.GetStationary();
-
-                if (enem.stationary) {
-
-                    enem.Attack();
-
-                }
-                else {
-                    enem.MoveToTargetPositon();
-                }
-            }
-        }
+            e.transform.rotation = VectorUtil.RotateTowards(e.transform.position, this.target.transform.position)
+        })
+        
     }
 
-    static Update(tick, enemySpawnInterval) {
-        if (Math.floor(tick) % enemySpawnInterval === 0 && Math.floor(tick) !== this.lastEnemySpawnTick) {
-            EnemyManager.SpawnEnemy();
+    static CreateEnemy(data){
+        const e = MeshCreator.CreateStandardMesh(data);
+        e.health=100;
+        e.alpha=0;
+        e.properties.static = false;
 
-            this.lastEnemySpawnTick = Math.floor(tick);
-        }
-    }
-
-    static GetEnemyStats(enemy) {
-        const posAroundPlayer = this.GetRandomVectorAroundThePlayer();
-
-        if (enemy.name === "fly") {
-            posAroundPlayer.y = 5;
-        }
+        e.attack = new Attack(1, 10, () => {
+            const attackChance = MathUtil.clamp(Math.ceil(player.speed.length()*10), 0, 30);
+            console.log(attackChance);
 
 
-        return {
-            pos: posAroundPlayer,
-            damage: enemy.damage,
-            speed: enemy.speed,
-        }
-    }
+            if(Random.RandInt(0, 101) >= attackChance) player.TakeDamage(this.damage);
 
-    static SpawnEnemy(enemyData) {
-        // const spawnHoard = Random.RandInt(0, 10) === 0;
-        // let type = this.GetRandomType();
-        // const spawnHoard = Random.RandInt(0, 10) === 0;
-        // if (spawnHoard) type = this.types[1];
-        // const iterations = spawnHoard ? 5 : 1;
-
-        const mesh = EnemyManager.CreateEnemyMesh({
-            spawnPos: enemyData.spawnPos,
-        });
-
-    }
-
-    static CreateEnemyMesh(enemy) {
-        enemy.enemy = new Enemy();
-
-        console.log(enemy);
-        let sp = this.GetRandomVectorAroundThePlayer();
-
-        for (let i = 0; i < 100; i++) {
-            if (!ColliderUtils.IsColliding(sp, Vector3.zero())) break;
-            sp = this.GetRandomVectorAroundThePlayer();
-        }
-        console.log(sp);
-        console.log(sp)
-        sp.y = 15;
-
-
-        const mesh = MeshCreator.CreateMesh({
-            shape: "cube",
-            properties: {
-                name: "Enemy",
-                raycastable: true,
-                texture: textures.paths.koopa
-            },
-            components: {
-                collider: BoxCollider.default()
-            },
-            transform: Transform.default().SetPosition(enemy.spawnPos).SetScalef(15,30,15),
-            velocity: {
-                current: Vector3.zero()
-            },
-            targetArray: (v) => objects.mesh.enemies.push(v),
-            tileType: "clamp",
-            startPos: enemy.spawnPos
+            e.attack.Cooldown();
         })
 
-        enemy.enemy.parent = mesh;
-        mesh.components.enemy = enemy.enemy;
-        
-        console.log(mesh);
-        
-        return mesh;
+        return e;
     }
 
-
+    static Update(){
+        this.#HandleAI();
+    }
 }
-
- const EController = new EnemyManager();

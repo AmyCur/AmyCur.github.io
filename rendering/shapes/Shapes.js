@@ -6,9 +6,9 @@
 
     shape=shape.toLowerCase();
     
+    if(shape=="cube" || shape=="plane") return GetCube();
+
     switch(shape){
-        case "cube":
-            return GetCube();
         case "model":
             return LoadObj();
         default:
